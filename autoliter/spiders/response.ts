@@ -6,6 +6,15 @@ export function strings(value: unknown): string[] {
 	return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : [];
 }
 
+export function decodeEntities(value: string): string {
+	const named: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
+	return value.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, key: string) => {
+		if (key[0] !== "#") return named[key.toLowerCase()] || entity;
+		const number = key[1].toLowerCase() === "x" ? parseInt(key.slice(2), 16) : parseInt(key.slice(1), 10);
+		return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
+	});
+}
+
 // Only messages constructed by this plugin may pass through to notices.
 export class PublicError extends Error {}
 

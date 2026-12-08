@@ -4,6 +4,7 @@ import CrossrefInfo from "./crossrefInfo";
 import BMInfo from "./bmInfo";
 import SemanticScholarClient from "./semanticScholarInfo";
 import UsenixInfo, { isUsenixUrl } from "./usenixInfo";
+import NdssInfo, { isNdssUrl } from "./ndssInfo";
 import { validCitationCount } from "autoliter/citationLinks";
 import { PublicError, errorMessage } from "./response";
 import type { PaperInfo, SemanticScholarInfo, SemanticScholarOptions } from "autoliter/types";
@@ -29,6 +30,8 @@ class Spider {
         */
 		if (isUsenixUrl(identifier)) {
 			return "usenix";
+		} else if (isNdssUrl(identifier)) {
+			return "ndss";
 		} else if (identifier.match(/^10\.(?!1101\/)[0-9]{4,9}\/\S+$/)) {
 			return "doi";
 		} else if (identifier.match(/10\.1101\/.+/)) {
@@ -59,6 +62,9 @@ class Spider {
 				case "usenix":
 					paperInfo = await new UsenixInfo().getInfo(paperID);
 					break;
+				case "ndss":
+					paperInfo = await new NdssInfo().getInfo(paperID);
+					break;
 				case "arxivId":
 					paperInfo = await this.arxivInfo.getInfoByArxivId(paperID);
 					break;
@@ -69,7 +75,7 @@ class Spider {
 					paperInfo = await this.bmInfo.getInfoByBMId(paperID);
 					break;
 				default:
-					throw new PublicError("Unrecognized paper identifier. Use an arXiv ID, DOI, or official USENIX presentation URL.");
+					throw new PublicError("Unrecognized paper identifier. Use an arXiv ID, DOI, or official USENIX or NDSS paper URL.");
 			}
 			paperInfo.id = paperID;
 			paperInfo.idType = id_type;

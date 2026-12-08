@@ -13,14 +13,14 @@
 ## ✨ 功能
 
 - 使用可自定义正则表达式识别笔记中的论文 ID。
-- 支持获取 arXiv ID、DOI、medRxiv ID、bioRxiv ID 和 USENIX 官方论文页的元数据。
+- 支持获取 arXiv ID、DOI、medRxiv ID、bioRxiv ID 以及 USENIX 和 NDSS 官方论文页的元数据。
 - 可选启用 Semantic Scholar，补充 S2 链接、引用数、会议/期刊信息和开放访问 PDF 链接。
 - 可选自动下载 PDF，并保存到指定库路径。
 - 支持使用占位符自定义生成的 Markdown 格式。
 
 ## 🚀 使用方法
 
-1. 在笔记中按默认格式写入论文 ID：`- {paperID}`。
+1. 在笔记中用 `- {paperID}` 格式填入论文 ID 或官方论文页链接。
 2. 通过左侧功能区图标或命令面板运行 **AutoLiterature**。
 3. 插件会把匹配项替换为格式化后的论文信息。
 4. 如果启用了 PDF 下载，插件会在找到可用 PDF 链接时自动保存文件。
@@ -33,9 +33,12 @@
 - {10.1038/s41586-021-03819-2}
 - {10.1101/2023.01.01.12345}
 - {https://www.usenix.org/conference/usenixsecurity25/presentation/yu-zheng}
+- {https://www.ndss-symposium.org/ndss-paper/cache-me-catch-you-cache-related-security-threats-in-llm-serving-frameworks/}
 ```
 
 部分 `10.5555/` ACM 目录编号没有 Crossref 或 DOI 解析记录。对于 USENIX 论文，可改用官方 presentation URL。见 [DOI 与官方论文来源](docs/doi-sources.zh-CN.md)。
+
+导入 NDSS 论文时，使用 `https://www.ndss-symposium.org/ndss-paper/...` 格式的官网链接。插件会读取页面上的标题、作者、会议年份和可用的 PDF 链接。
 
 ## ⚙️ 配置
 
@@ -89,7 +92,7 @@
 
 **Enable Semantic Scholar**
 
-默认关闭。启用后，插件会在基础 arXiv、Crossref、medRxiv、bioRxiv 或 USENIX 查询之后继续请求 Semantic Scholar。查询顺序为 DOI 或 arXiv ID 优先，随后回退到标题搜索。标题匹配忽略 BibTeX 花括号、空白和大小写，仅接受返回候选中唯一的精确匹配。
+默认关闭。启用后，插件会在获取基础元数据后查询 Semantic Scholar。查询顺序为 DOI 或 arXiv ID 优先，随后回退到标题搜索。标题匹配忽略 BibTeX 花括号、空白和大小写，仅接受返回候选中唯一的精确匹配。
 
 Semantic Scholar 可提供：
 
@@ -128,7 +131,7 @@ Semantic Scholar 可提供：
 
 PDF 链接优先级：
 
-1. arXiv 或 Crossref PDF 链接
+1. 基础元数据中的 PDF 链接，包括 USENIX 和 NDSS 官方论文页提供的链接
 2. Semantic Scholar 开放访问 PDF 链接
 3. 没有可用 PDF 链接时不下载
 

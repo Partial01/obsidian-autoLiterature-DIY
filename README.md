@@ -14,14 +14,14 @@ This project is inspired by [Mu Li](https://www.bilibili.com/video/BV1nA41157y4)
 ## ✨ Features
 
 - Detect paper IDs in notes with a customizable regular expression.
-- Fetch metadata for arXiv IDs, DOIs, medRxiv IDs, bioRxiv IDs, and official USENIX presentation URLs.
+- Fetch metadata for arXiv IDs, DOIs, medRxiv IDs, bioRxiv IDs, and official USENIX and NDSS paper URLs.
 - Optionally enrich entries with Semantic Scholar links, citation counts, venue data, and open-access PDF URLs.
 - Optionally download PDFs to a configurable vault path.
 - Customize generated Markdown with placeholders.
 
 ## 🚀 Usage
 
-1. Write a paper ID in a note using the default pattern: `- {paperID}`.
+1. Put a paper ID or an official paper URL inside `- {paperID}` in a note.
 2. Run **AutoLiterature** from the ribbon icon or command palette.
 3. The plugin replaces the matched item with formatted paper information.
 4. If PDF download is enabled, the plugin saves the PDF when a usable PDF URL is found.
@@ -34,9 +34,12 @@ Examples:
 - {10.1038/s41586-021-03819-2}
 - {10.1101/2023.01.01.12345}
 - {https://www.usenix.org/conference/usenixsecurity25/presentation/yu-zheng}
+- {https://www.ndss-symposium.org/ndss-paper/cache-me-catch-you-cache-related-security-threats-in-llm-serving-frameworks/}
 ```
 
 Some ACM catalog IDs under `10.5555/` have no Crossref or DOI resolver record. For a USENIX paper, use its official presentation URL. See [DOI and official paper sources](docs/doi-sources.md).
+
+For NDSS, use the official `https://www.ndss-symposium.org/ndss-paper/...` URL. The plugin reads the title, authors, conference year, and PDF link from the page when available.
 
 ## ⚙️ Configuration
 
@@ -90,7 +93,7 @@ Existing ordinary S2, DOI, PDF links and plain counts do not trigger refresh. Va
 
 **Enable Semantic Scholar**
 
-Disabled by default. When enabled, the plugin looks up Semantic Scholar after the base arXiv, Crossref, medRxiv, bioRxiv, or USENIX lookup. It queries by DOI or arXiv ID first, then falls back to a unique exact title match among the returned candidates. Title matching ignores BibTeX braces, whitespace, and case.
+Disabled by default. When enabled, the plugin looks up Semantic Scholar after fetching the base metadata. It queries by DOI or arXiv ID first, then falls back to a unique exact title match among the returned candidates. Title matching ignores BibTeX braces, whitespace, and case.
 
 Semantic Scholar can provide:
 
@@ -129,7 +132,7 @@ Enable this to download PDFs while updating literature information.
 
 PDF URL priority:
 
-1. arXiv or Crossref PDF links
+1. PDF links from the base metadata, including official USENIX and NDSS paper pages
 2. Semantic Scholar open-access PDF links
 3. no download when no usable PDF URL is available
 

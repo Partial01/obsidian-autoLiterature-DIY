@@ -1,6 +1,6 @@
 import { requestUrl } from "obsidian";
 import type { PaperInfo } from "autoliter/types";
-import { withTimeout, PublicError, errorMessage } from "./response";
+import { withTimeout, PublicError, errorMessage, decodeEntities } from "./response";
 
 export function isUsenixUrl(value: string): boolean {
 	try {
@@ -11,15 +11,6 @@ export function isUsenixUrl(value: string): boolean {
 	} catch {
 		return false;
 	}
-}
-
-function decodeEntities(value: string): string {
-	const named: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
-	return value.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, key: string) => {
-		if (key[0] !== "#") return named[key.toLowerCase()] || entity;
-		const number = key[1].toLowerCase() === "x" ? parseInt(key.slice(2), 16) : parseInt(key.slice(1), 10);
-		return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : entity;
-	});
 }
 
 export default class UsenixInfo {

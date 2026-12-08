@@ -12,6 +12,7 @@ const S2 = load("autoliter/spiders/semanticScholarInfo").default;
 const { getPaperEntries, buildReplaceDict } = load("autoliter/utils");
 const { withTimeout } = load("autoliter/spiders/response");
 const source = "https://www.usenix.org/conference/usenixsecurity25/presentation/yu-zheng";
+const ndssSource = "https://www.ndss-symposium.org/ndss-paper/example-paper/";
 const html = `<meta name="citation_title" content="{PATCHAGENT}: A Practical Program Repair Agent Mimicking Human Expertise">
 <meta content='Zheng Yu' name='citation_author'><meta name="citation_author" content="Ziyi Guo">
 <meta name="citation_publication_date" content="2025/08/13">
@@ -84,15 +85,57 @@ test("missing USENIX metadata fails and preserves the original placeholder", asy
 	assert.equal(replacements[origin], origin);
 });
 
+test("NDSS paper pages work through placeholder recognition, fetch and Markdown formatting", async () => {
+	request = async (options) => {
+		assert.equal(options.url, ndssSource);
+		return { status: 200, text: `<h1 class="entry-title">A &amp; B</h1>
+<article class="type-ndss-paper category-ndss-2026">
+<div class="paper-data"><p><strong><p>Alice Doe (Lab, University), Bob Lee (Institute (IL))</p></strong></p></div>
+<a class="button-slides" href="/wp-content/uploads/slides.pdf">Slides</a>
+<a class="pdf-button" href="/wp-content/uploads/2026-example-paper.pdf">Paper</a>
+</article>` };
+	};
+	const input = `- { ${ndssSource} }`;
+	const entries = await getPaperEntries([...input.matchAll(/- \{[^{}\r\n]+\}/g)]);
+	assert.equal(entries[0].info.author, "Alice Doe and Bob Lee");
+	const [replacements, pdfUrls] = buildReplaceDict(entries, "${title}${venueYear}${linksText}");
+	assert.match(replacements[input], /^A & B.*NDSS, 2026/);
+	assert.deepEqual(pdfUrls, ["https://www.ndss-symposium.org/wp-content/uploads/2026-example-paper.pdf"]);
+});
+
+test("missing NDSS paper metadata preserves the original placeholder", async () => {
+	request = async () => ({ status: 200, text: '<h1 class="entry-title">Page unavailable</h1>' });
+	const input = `- {${ndssSource}}`;
+	const entries = await getPaperEntries([...input.matchAll(/- \{[^{}\r\n]+\}/g)]);
+	const [replacements] = buildReplaceDict(entries, "${title}");
+	assert.equal(replacements[input], input);
+});
+
 test("source classification accepts official URLs and DOI prefixes without accepting lookalike hosts", () => {
 	const spider = new Spider();
 	assert.equal(spider.classify(source), "usenix");
+	assert.equal(spider.classify(ndssSource), "ndss");
+	assert.equal(spider.classify(ndssSource.replace("www.", "").slice(0, -1)), "ndss");
 	assert.equal(spider.classify("10.123456789/example"), "doi");
 	assert.equal(spider.classify("10.11012/example"), "doi");
 	assert.equal(spider.classify("10.1101/example"), "medbiorxivId");
-	for (const url of [source.replace("usenix.org", "usenix.org.example.com"), source.replace("https:", "http:")]) {
+	for (const url of [
+		source.replace("usenix.org", "usenix.org.example.com"), source.replace("https:", "http:"),
+		ndssSource.replace("ndss-symposium.org", "ndss-symposium.org.example.com"),
+		ndssSource.replace("/ndss-paper/", "/wp-content/uploads/"),
+	]) {
 		assert.equal(spider.classify(url), "unrecognized");
 	}
+});
+
+test("arXiv submits the normalized ID in one direct request", async () => {
+	const urls = [];
+	request = async (url) => {
+		urls.push(url);
+		throw Object.assign(new Error("rate limited"), { status: 429 });
+	};
+	await assert.rejects(new Spider().getPaperInfo("arXiv:1706.03762v7"), /arXiv lookup failed: HTTP 429/);
+	assert.deepEqual(urls, ["http://export.arxiv.org/api/query?id_list=1706.03762"]);
 });
 
 test("USENIX exact-title enhancement accepts braces, rejects ambiguous results and keeps base metadata on failure", async () => {
